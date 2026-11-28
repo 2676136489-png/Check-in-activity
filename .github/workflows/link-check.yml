@@ -28,6 +28,16 @@ jobs:
         run: |
           set -uo pipefail
 
+          # 平台级规则：*.app.workbuddy.host 的裸域名（不带 sharecode）一律 403
+          # 「链接不完整」，是网关行为，不代表站点挂了。文档里应写带码链接；
+          # 这里维护 子域名→分享码 映射，遇到裸域名自动补码再探。
+          # 应用重新发布、分享码轮换后，改这一行即可。
+          declare -A SHARECODE=(
+            ["study-goal-console-59328"]="PCKEDGKLDQ"
+          )
+
+          probe_url() { curl -s -o /dev/null -w '%{http_code}' -L --max-time 30 "$1" || echo 000; }
+
           # 只认两类站点：WorkBuddy 托管域名和 GitHub Pages。
           urls=$(grep -ohE 'https://[A-Za-z0-9._-]+\.(app\.workbuddy\.host|github\.io)[^ )"<>`]*' \
                    README.md 项目介绍.md \
@@ -44,18 +54,34 @@ jobs:
 
           bad=0
           while read -r url; do
-            code=$(curl -s -o /dev/null -w '%{http_code}' -L --max-time 30 "$url" || echo 000)
+            # target = 实际探测地址；裸域名补码后探测
+            target="$url"
+            if [[ "$url" =~ \.app\.workbuddy\.host ]] && [[ "$url" != *"sharecode="* ]]; then
+              sub=$(sed -E 's|https://([^.]+)\..*|\1|' <<< "$url")
+              if [ -n "${SHARECODE[$sub]:-}" ]; then
+                target="${url%%\?*}?sharecode=${SHARECODE[$sub]}"
+              fi
+            fi
+
+            code=$(probe_url "$target")
+
+            # 没登记分享码的裸域名 403 是平台网关预期，不算失败
+            if [ "$code" = "403" ] && [ "$target" = "$url" ] && [[ "$url" =~ \.app\.workbuddy\.host ]]; then
+              echo "SKIP  $code  $url（裸域名 403 是平台网关预期，未登记分享码，不判失败）"
+              echo "::warning::文档里的 $url 是裸域名，平台网关会 403。建议补上 sharecode 或在 SHARECODE 映射里登记。"
+              continue
+            fi
 
             # Pages 刚部署完时 CDN 可能还没生效，给一次重试，避免误报
             if [ "$code" != "200" ]; then
               sleep 15
-              code=$(curl -s -o /dev/null -w '%{http_code}' -L --max-time 30 "$url" || echo 000)
+              code=$(probe_url "$target")
             fi
 
             if [ "$code" = "200" ]; then
               echo "OK    $code  $url"
             else
-              echo "FAIL  $code  $url"
+              echo "FAIL  $code  $target"
               bad=1
             fi
           done <<< "$urls"

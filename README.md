@@ -5,7 +5,7 @@
 ![tests](https://img.shields.io/badge/tests-51%20passed-2c6b5c.svg)
 ![lint](https://img.shields.io/badge/lint-eslint%209-3a6b8c.svg)
 
-**在线演示**：<https://study-goal-console-59328.app.workbuddy.host/>（免登录）
+**在线演示**：<https://study-goal-console-59328.app.workbuddy.host/?sharecode=PCKEDGKLDQ>（免登录）
 **备用入口**：<https://2676136489-png.github.io/Check-in-activity/>（与主站同一份构建产物）
 
 ## 项目背景
@@ -308,7 +308,7 @@ git diff --exit-code -- ../学习目标管理台.html   # 应无输出
 
 ## 部署
 
-**当前线上**：<https://study-goal-console-59328.app.workbuddy.host/>
+**当前线上**：<https://study-goal-console-59328.app.workbuddy.host/?sharecode=PCKEDGKLDQ>
 
 两个入口的更新方式不同：
 
